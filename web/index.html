@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aero Mission Control</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+    <!-- Load Three.js for true 3D WebGL Rendering -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+    <div class="dashboard-wrap">
+        <header class="top-bar">
+            <h1 class="logo">AERO <span>MISSION CONTROL</span></h1>
+            <div class="status-indicator">
+                <span class="blinking-dot"></span>
+                <span id="fsw-state">AWAITING DATALINK</span>
+            </div>
+        </header>
+
+        <main class="grid-container">
+            <!-- Telemetry Gauges -->
+            <section class="panel glass">
+                <h2>FLIGHT TELEMETRY</h2>
+                <div class="telemetry-grid">
+                    <div class="data-box">
+                        <span class="label">ALTITUDE</span>
+                        <div>
+                            <span class="value" id="val-alt">0.00</span>
+                            <span class="unit">KM</span>
+                        </div>
+                    </div>
+                    <div class="data-box">
+                        <span class="label">VELOCITY (VERTICAL)</span>
+                        <div>
+                            <span class="value" id="val-vz">0.0</span>
+                            <span class="unit">M/S</span>
+                        </div>
+                    </div>
+                    <div class="data-box">
+                        <span class="label">FUEL LOAD</span>
+                        <div>
+                            <span class="value" id="val-fuel">0</span>
+                            <span class="unit">KG</span>
+                        </div>
+                    </div>
+                    <div class="data-box">
+                        <span class="label">CMD THROTTLE</span>
+                        <div>
+                            <span class="value" id="val-throttle">0</span>
+                            <span class="unit">%</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Real-Time Rendering Canvas -->
+            <section class="panel glass canvas-container" style="position: relative;">
+                <h2>TRAJECTORY MONITOR</h2>
+                <div class="canvas-wrapper">
+                    <!-- WebGL goes here -->
+                </div>
+                <!-- Dynamic Floating 3D HUD Tracker -->
+                <div id="floating-hud" style="position: absolute; pointer-events: none; opacity: 0; transition: opacity 0.2s; border-left: 2px solid #00f0ff; padding-left: 10px; font-family: 'Roboto Mono'; font-size: 0.8rem; color: #00f0ff; text-shadow: 0 0 5px #00f0ff; z-index: 50;">
+                    <div id="hud-pitch">PITCH: 0.0&deg;</div>
+                    <div id="hud-throt">THRUST: 0%</div>
+                    <div id="hud-mass">MASS: 0 KG</div>
+                </div>
+                
+                <!-- Celestial Labels -->
+                <div id="planet-labels" style="position: absolute; top:0; left:0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity 0.5s; z-index: 40;">
+                    <div id="label-earth" style="position: absolute; color: #00f0ff; font-family: 'Roboto Mono'; font-weight: bold; font-size: 0.9rem; text-shadow: 0 0 5px #000; transform: translate(-50%, -100%);">EARTH</div>
+                    <div id="label-moon" style="position: absolute; color: #aaaaaa; font-family: 'Roboto Mono'; font-weight: bold; font-size: 0.9rem; text-shadow: 0 0 5px #000; transform: translate(-50%, -100%);">LUNA</div>
+                    <div id="label-mars" style="position: absolute; color: #ff5533; font-family: 'Roboto Mono'; font-weight: bold; font-size: 0.9rem; text-shadow: 0 0 5px #000; transform: translate(-50%, -100%);">MARS (TARGET)</div>
+                </div>
+                
+                <!-- Time Warp Controls -->
+                <div class="time-controls" style="position: absolute; top: 2rem; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 100;">
+                    <button onclick="setWarp(1)" style="white-space: nowrap; background: rgba(0,240,255,0.1); border: 1px solid #00f0ff; color: #fff; padding: 5px 15px; cursor: pointer; font-family: 'Roboto Mono';">[ 1X ]</button>
+                    <button onclick="setWarp(2)" style="white-space: nowrap; background: rgba(0,240,255,0.1); border: 1px solid #00f0ff; color: #fff; padding: 5px 15px; cursor: pointer; font-family: 'Roboto Mono';">[ 2X ]</button>
+                    <button onclick="setWarp(5)" style="white-space: nowrap; background: rgba(0,240,255,0.1); border: 1px solid #00f0ff; color: #fff; padding: 5px 15px; cursor: pointer; font-family: 'Roboto Mono';">[ 5X ]</button>
+                    <button onclick="setWarp(100)" style="white-space: nowrap; background: rgba(255,51,102,0.2); border: 1px solid #ff3366; color: #fff; padding: 5px 15px; cursor: pointer; font-family: 'Roboto Mono'; font-weight: bold;">[ 100X ]</button>
+                    <button onclick="setWarp(500)" style="white-space: nowrap; background: rgba(255,153,0,0.2); border: 1px solid #ff9900; color: #fff; padding: 5px 15px; cursor: pointer; font-family: 'Roboto Mono'; font-weight: bold;">[ 500X ]</button>
+                </div>
+                <!-- Interactive Command Pannel -->
+                <div class="interactive-controls" style="position: absolute; top: 2rem; right: 2rem; display: flex; flex-direction: column; gap: 10px; z-index: 100;">
+                    <button id="btn-jettison" style="background: rgba(255,51,102,0.2); border: 1px solid #ff3366; color: #ff3366; padding: 10px; cursor: pointer; font-family: 'Roboto Mono'; font-weight: bold;">[ JETTISON STAGE 1 ]</button>
+                    <button id="btn-rcs" style="background: rgba(0,240,255,0.2); border: 1px solid #00f0ff; color: #00f0ff; padding: 10px; cursor: pointer; font-family: 'Roboto Mono'; font-weight: bold;">[ FIRE RCS PITCH ]</button>
+                    <div style="color: white; font-family: 'Roboto Mono'; font-size: 10px; padding-top: 5px;" id="cmd-ack"></div>
+                </div>
+                
+                <!-- Mission Alert Overlay -->
+                <div id="mission-log" style="position: absolute; bottom: 2rem; left: 2rem; font-family: 'Roboto Mono', monospace; color: #00f0ff; font-size: 0.85rem; text-shadow: 0 0 5px rgba(0,240,255,0.5); pointer-events: none;">
+                </div>
+            </section>
+        </main>
+    </div>
+    
+    <script src="/static/app.js"></script>
+</body>
+</html>
